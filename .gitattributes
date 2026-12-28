@@ -1,0 +1,6 @@
+Dataset/*.csv filter=lfs diff=lfs merge=lfs -text
+Dataset/*.zip filter=lfs diff=lfs merge=lfs -text
+Dataset_Clean/** -text
+Dataset_Clean/*.rar filter=lfs diff=lfs merge=lfs -text
+Dataset_Clean/**/*.parquet filter=lfs diff=lfs merge=lfs -text
+Models/** -text
