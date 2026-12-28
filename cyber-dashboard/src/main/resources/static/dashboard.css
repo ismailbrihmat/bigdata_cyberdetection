@@ -1,0 +1,63 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#29323e;--text:#ebf1f8;--dim:#a1afc1;--mint:#4bdec2}
+body{margin:0;background:#0d1117;color:var(--dim);font:14px "Segoe UI",Arial,sans-serif}
+.wrap{width:min(94%,1440px);margin:auto}
+header{background:#11171f;border-bottom:1px solid var(--line)}
+header .wrap,.heading,.filters,.plot,.toolbar,nav,.search,.legend div{display:flex;align-items:center;gap:14px}
+header .wrap{height:62px;gap:10px}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;color:var(--mint)}
+strong,b,h1,h2{color:var(--text)}
+header strong{font-size:17px;letter-spacing:-.4px}
+.sub{padding-left:18px;margin-left:8px;border-left:1px solid #394351}
+a{text-decoration:none;color:var(--mint);font-weight:500}
+a:hover{color:white}
+.refresh,.search,nav{margin-left:auto}
+.refresh{font-size:14px}
+.heading{margin:26px 0 16px}
+h1,h2{margin:0;font-weight:600}
+h1{font-size:30px;letter-spacing:-1px}
+h2{font-size:16px}
+select,.search{background:#161b22;border:1px solid #343e4c;color:var(--text);height:38px;border-radius:7px;padding:0 12px;font:inherit}
+select{min-width:145px;cursor:pointer}
+.search{gap:8px;width:min(350px,100%)}
+input,button{background:none;color:inherit;border:0;font:inherit;padding:0}
+button{cursor:pointer;display:flex}
+button svg{width:18px;height:18px;color:var(--dim)}
+input{outline:none;width:100%}
+select:hover,.search:focus-within{border-color:var(--mint)}
+.filters{gap:10px;flex-wrap:wrap}
+.filters a{margin-left:6px}
+.cards,.charts{display:grid;gap:16px;margin:18px 0}
+.cards{grid-template-columns:repeat(5,1fr);margin-top:24px}
+article,.panel{background:#161b22;border:1px solid var(--line);border-radius:12px;min-width:0}
+article{padding:18px 20px;font-weight:500}
+article svg{float:right;color:var(--accent);width:36px;height:36px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.cards b{display:block;margin-top:9px;font-size:clamp(21px,2vw,30px);letter-spacing:-.6px;overflow-wrap:anywhere}
+.charts{grid-template-columns:2fr 3fr}
+.plot,.bars{height:146px;margin-top:16px}
+.plot{justify-content:space-around}
+.ring{position:relative;width:144px;height:144px}
+.ring strong{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;pointer-events:none}
+.legend{width:46%}
+.legend div{gap:9px;padding:12px 0}
+.legend div+div{border-top:1px solid var(--line)}
+.legend b{margin-left:auto}
+i,.pill:before{display:inline-block;background:currentColor;width:8px;height:8px;border-radius:50%}
+i{color:#ff706d}
+.legend div+div i{color:#f6c451}
+.toolbar{padding:17px 20px;font-size:13px;flex-wrap:wrap}
+.scroll{overflow:auto;border-radius:0 0 12px 12px}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}
+td,th{border-top:1px solid var(--line);padding:11px 20px}
+th{background:#11171e;font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+td{color:#d7e0eb}
+td:first-child{font:13px Consolas,monospace;color:#b8c6d8}
+tbody tr:hover{background:#1b242f}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.45px;font-weight:650;padding:4px 10px;border-radius:20px;background:color-mix(in srgb,currentColor 10%,transparent);border:1px solid color-mix(in srgb,currentColor 21%,transparent)}
+.pill:before{content:"";width:6px;height:6px}
+.HIGH,.error{color:#ff827d}.MEDIUM{color:#f6c451}.NEW{color:#80bcff}.IN_PROGRESS{color:#ff9e54}.RESOLVED{color:#51dba2}
+.action{appearance:none;min-width:0;width:40px;height:28px;text-align:center;padding:0;background:#1d2631}
+option{background:#161b22}
+.empty{text-align:center;padding:40px}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr 1fr}article{padding:14px}.legend div{gap:5px}}
+@media(max-width:760px){.charts{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr;gap:10px}.cards article:first-child{grid-column:span 2}.heading{flex-wrap:wrap}.search{width:100%}.sub{display:none}.filters select{min-width:0;flex:1;width:45%}.filters a{width:45%}article svg{width:26px;height:26px;padding:4px}nav{margin:0}.toolbar{justify-content:space-between}.plot{gap:8px}}

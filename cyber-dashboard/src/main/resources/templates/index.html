@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alerts · CyberDetection</title>
+<link rel="stylesheet" href="/dashboard.css">
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+<script defer src="/dashboard.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+<svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Z M6 12h3l2-4 2 8 2-4h3"/></svg>
+<strong>CyberDetection</strong><span class="sub">Security operations</span>
+<a class="refresh" href="" onclick="location.reload();return false">↻ &nbsp; Refresh</a>
+</div></header>
+<main class="wrap">
+<form id="filters" method="get" action="/">
+<div class="heading"><h1>Alerts</h1><span th:unless="${offline}" th:text="|${total} alerts found!|"></span>
+<div class="search"><button aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+<input name="q" type="search" aria-label="Search alerts" th:value="${q}" maxlength="100" placeholder="Search label, date, status…"></div></div>
+<div class="filters">
+<select name="severity" aria-label="severity"><option value="">Severity</option><option th:selected="${severity != null and severity.name() == 'HIGH'}">HIGH</option><option th:selected="${severity != null and severity.name() == 'MEDIUM'}">MEDIUM</option></select>
+<select name="status" aria-label="status"><option value="">Status</option><option th:selected="${status != null and status.name() == 'NEW'}">NEW</option><option th:selected="${status != null and status.name() == 'IN_PROGRESS'}">IN_PROGRESS</option><option th:selected="${status != null and status.name() == 'RESOLVED'}">RESOLVED</option></select>
+<select name="result" aria-label="result"><option value="">Result</option><option th:selected="${result != null and result.name() == 'BENIGN'}">BENIGN</option><option th:selected="${result != null and result.name() == 'ATTACK'}">ATTACK</option></select>
+<a href="/">Clear Filters</a></div>
+</form>
+<p class="error" th:if="${offline}">MongoDB Atlas is unavailable. Check the connection and Atlas network access, then refresh.</p>
+<th:block th:unless="${offline}">
+<section class="cards">
+<article style="--accent:#62adff"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Total alerts<b th:text="${total}"></b></article>
+<article style="--accent:#ff746d"><svg viewBox="0 0 24 24"><path d="M12 3 2 21h20ZM12 10v4m0 3v.5"/></svg>High severity<b th:text="${high}"></b></article>
+<article style="--accent:#bc98ff"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6ZM12 8v5m0 3v.2"/></svg>True attacks<b th:text="${total - benign}"></b></article>
+<article style="--accent:#43d6b3"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>False positives<b th:text="${benign}"></b></article>
+<article style="--accent:#59cbff"><svg viewBox="0 0 24 24"><path d="M4 17h16l-2-4V9a6 6 0 0 0-12 0v4ZM10 21h4"/></svg>New alerts<b th:text="${fresh}"></b></article>
+</section>
+<section class="charts">
+<article><h2>Severity breakdown</h2>
+<div class="plot"><div class="ring"><canvas id="severity" aria-label="Severity distribution"></canvas><strong th:text="${total}"></strong></div>
+<div class="legend"><div><i></i>High<b th:text="${high}"></b></div><div><i></i>Medium<b th:text="${total - high}"></b></div></div></div></article>
+<article><h2>Alerts by cluster</h2><div class="bars"><canvas id="cluster" aria-label="Alerts by cluster"></canvas></div></article>
+</section>
+<section class="panel">
+<div class="toolbar"><h2>Alert log</h2><span>Newest first</span>
+<nav th:with="link=@{/(q=${q},severity=${severity},status=${status},result=${result})}">
+<a th:if="${page > 0}" th:href="|${link}&amp;page=${page - 1}|">‹ Previous</a>
+<span th:text="|Page ${page + 1} of ${pages}|"></span>
+<a th:if="${page + 1 < pages}" th:href="|${link}&amp;page=${page + 1}|">Next ›</a>
+</nav></div>
+<div class="scroll"><table>
+<thead><tr><th>Timestamp (UTC) ↓</th><th>Severity</th><th>True label</th><th>Cluster</th><th>Isolation Forest</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody>
+<tr th:each="a : ${alerts}">
+<td th:title="${a.timestamp}" th:text="${a.time()}"></td>
+<td><span class="pill" th:classappend="${a.severity}" th:text="${a.severity}"></span></td>
+<td th:text="${a.trueLabel}"></td><td th:text="${a.cluster}"></td><td th:text="${a.isolationForest}"></td>
+<td><span class="pill" th:classappend="${a.status}" th:text="${a.status}"></span></td>
+<td><select class="action" aria-label="Update status" th:attr="data-id=${a.id}">
+<option value="" selected disabled>•••</option>
+<option th:unless="${a.status == 'IN_PROGRESS'}" value="IN_PROGRESS">In Progress</option>
+<option th:unless="${a.status == 'RESOLVED'}" value="RESOLVED">Mark as Resolved</option>
+<option th:unless="${a.status == 'NEW'}" value="NEW">Mark as New</option>
+</select></td></tr>
+<tr th:if="${alerts.empty}"><td colspan="7" class="empty">No alerts match your filters.</td></tr>
+</tbody></table></div></section>
+<script th:inline="javascript">
+const distribution = {high: [[${high}]], medium: [[${total - high}]], clusters: [[${clusters}]]};
+</script>
+</th:block>
+</main></body></html>
