@@ -38,6 +38,57 @@ public class AlertController {
                         @RequestParam(required = false) Result result,
                         @RequestParam(defaultValue = "0") int page, Model model) {
         if (q.length() > 100 || page < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        Criteria filters = buildFilters(q, severity, status, result);
+
+        model.addAttribute("q", q);
+        model.addAttribute("severity", severity);
+        model.addAttribute("status", status);
+        model.addAttribute("result", result);
+        long total = 0, high = 0, benign = 0, fresh = 0;
+        long[] clusters = new long[5];
+        List<Alert> alerts = List.of();
+        List<Alert> priorityAlerts = List.of();
+        try {
+            var pipeline = Aggregation.newAggregation(Aggregation.match(filters),
+                Aggregation.group("severity", "status", "cluster", "true_label").count().as("n"));
+            for (Document row : mongo.aggregate(pipeline, "alerts", Document.class)) {
+                Document key = row.get("_id", Document.class);
+                long n = ((Number) row.get("n")).longValue();
+                total += n;
+                if ("HIGH".equals(key.get("severity"))) high += n;
+                if ("BENIGN".equals(key.get("true_label"))) benign += n;
+                if ("NEW".equals(key.get("status"))) fresh += n;
+                if (key.get("cluster") instanceof Number c && c.intValue() >= 0 && c.intValue() < 5)
+                    clusters[c.intValue()] += n;
+            }
+            if (result != Result.BENIGN && (total - benign) > 0) {
+                Criteria priorityFilters = buildFilters(q, severity, status, Result.ATTACK);
+                Query priorityQuery = Query.query(priorityFilters)
+                    .with(Sort.by(Sort.Direction.DESC, "timestamp", "_id")).limit(20);
+                priorityAlerts = mongo.find(priorityQuery, Alert.class);
+            }
+            page = (int) Math.min(page, Math.max(0, total - 1) / SIZE);
+            if (total > 0) {
+                Query query = Query.query(filters).with(Sort.by(Sort.Direction.DESC, "timestamp", "_id"))
+                    .skip((long) page * SIZE).limit(SIZE);
+                alerts = mongo.find(query, Alert.class);
+            }
+        } catch (DataAccessException | com.mongodb.MongoException e) {
+            model.addAttribute("offline", true);
+        }
+        model.addAttribute("priorityAlerts", priorityAlerts);
+        model.addAttribute("alerts", alerts);
+        model.addAttribute("page", page);
+        model.addAttribute("pages", Math.max(1, (total + SIZE - 1) / SIZE));
+        model.addAttribute("total", total);
+        model.addAttribute("high", high);
+        model.addAttribute("benign", benign);
+        model.addAttribute("fresh", fresh);
+        model.addAttribute("clusters", clusters);
+        return "index";
+    }
+
+    private Criteria buildFilters(String q, Severity severity, Status status, Result result) {
         Criteria filters = new Criteria();
         if (severity != null) filters.and("severity").is(severity.name());
         if (status != null) filters.and("status").is(status.name());
@@ -49,45 +100,7 @@ public class AlertController {
                 Criteria.where("timestamp").regex(literal), Criteria.where("status").regex(literal),
                 Criteria.where("severity").regex(literal));
         }
-
-        model.addAttribute("q", q);
-        model.addAttribute("severity", severity);
-        model.addAttribute("status", status);
-        model.addAttribute("result", result);
-        long total = 0, high = 0, benign = 0, fresh = 0;
-        long[] clusters = new long[3];
-        List<Alert> alerts = List.of();
-        try {
-            var pipeline = Aggregation.newAggregation(Aggregation.match(filters),
-                Aggregation.group("severity", "status", "cluster", "true_label").count().as("n"));
-            for (Document row : mongo.aggregate(pipeline, "alerts", Document.class)) {
-                Document key = row.get("_id", Document.class);
-                long n = ((Number) row.get("n")).longValue();
-                total += n;
-                if ("HIGH".equals(key.get("severity"))) high += n;
-                if ("BENIGN".equals(key.get("true_label"))) benign += n;
-                if ("NEW".equals(key.get("status"))) fresh += n;
-                if (key.get("cluster") instanceof Number c && c.intValue() >= 0 && c.intValue() < 3)
-                    clusters[c.intValue()] += n;
-            }
-            page = (int) Math.min(page, Math.max(0, total - 1) / SIZE);
-            if (total > 0) {
-                Query query = Query.query(filters).with(Sort.by(Sort.Direction.DESC, "timestamp", "_id"))
-                    .skip((long) page * SIZE).limit(SIZE);
-                alerts = mongo.find(query, Alert.class);
-            }
-        } catch (DataAccessException | com.mongodb.MongoException e) {
-            model.addAttribute("offline", true);
-        }
-        model.addAttribute("alerts", alerts);
-        model.addAttribute("page", page);
-        model.addAttribute("pages", Math.max(1, (total + SIZE - 1) / SIZE));
-        model.addAttribute("total", total);
-        model.addAttribute("high", high);
-        model.addAttribute("benign", benign);
-        model.addAttribute("fresh", fresh);
-        model.addAttribute("clusters", clusters);
-        return "index";
+        return filters;
     }
 
     @PostMapping(value = "/alerts/{id}/status", headers = "X-Requested-With=Dashboard")

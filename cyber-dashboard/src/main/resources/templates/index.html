@@ -12,6 +12,7 @@
 <header><div class="wrap">
 <svg viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Z M6 12h3l2-4 2 8 2-4h3"/></svg>
 <strong>CyberDetection</strong><span class="sub">Security operations</span>
+<button type="button" id="liveToggle" class="live-btn" aria-pressed="true"><i class="live-dot"></i><span>Live (5s)</span></button>
 <a class="refresh" href="" onclick="location.reload();return false">↻ &nbsp; Refresh</a>
 </div></header>
 <main class="wrap">
@@ -40,20 +41,50 @@
 <div class="legend"><div><i></i>High<b th:text="${high}"></b></div><div><i></i>Medium<b th:text="${total - high}"></b></div></div></div></article>
 <article><h2>Alerts by cluster</h2><div class="bars"><canvas id="cluster" aria-label="Alerts by cluster"></canvas></div></article>
 </section>
+<section class="panel priority-panel" th:if="${result == null or result.name() == 'ATTACK'}">
+<div class="toolbar">
+<div><h2>Priority threats — Real anomalies</h2><p class="hint">Confirmed attacks flagged by the AI models. Review these first before checking false positives below.</p></div>
+<span class="pill ATTACK" th:text="|${total - benign} active threat(s)|"></span>
+</div>
+<div class="scroll" th:unless="${priorityAlerts.empty}"><table>
+<thead><tr><th>Timestamp (UTC) ↓</th><th>Severity</th><th>Attack type &amp; details</th><th>Target &amp; volume</th><th>Why it was flagged</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody>
+<tr class="real-threat" th:each="a : ${priorityAlerts}">
+<td th:title="${a.timestamp}" th:text="${a.time()}"></td>
+<td><span class="pill" th:classappend="${a.severity}" th:text="${a.severity}"></span></td>
+<td class="diag"><span class="threat-badge" th:text="${a.trueLabel}"></span><small class="detail-sub" th:text="${a.attackDescription()}"></small></td>
+<td class="diag"><span th:text="${a.targetSummary()}"></span><small class="tech" th:text="${a.flowSummary()}"></small></td>
+<td class="diag"><span th:text="${a.diagnosis()}"></span><small class="tech" th:text="|Cluster ${a.cluster} · Isolation Forest: ${a.isolationForest}|"></small></td>
+<td><span class="pill" th:classappend="${a.status}" th:text="${a.status}"></span></td>
+<td><select class="action" aria-label="Update status" th:attr="data-id=${a.id}">
+<option value="" selected disabled>•••</option>
+<option th:unless="${a.status == 'IN_PROGRESS'}" value="IN_PROGRESS">In Progress</option>
+<option th:unless="${a.status == 'RESOLVED'}" value="RESOLVED">Mark as Resolved</option>
+<option th:unless="${a.status == 'NEW'}" value="NEW">Mark as New</option>
+</select></td></tr>
+</tbody></table></div>
+<p class="empty calm" th:if="${priorityAlerts.empty}">No real attacks match the current filters.</p>
+</section>
 <section class="panel">
-<div class="toolbar"><h2>Alert log</h2><span>Newest first</span>
+<div class="toolbar"><div><h2>All detections &amp; false positives</h2><p class="hint">Full stream log (newest first). Benign false positives are dimmed in the background.</p></div>
 <nav th:with="link=@{/(q=${q},severity=${severity},status=${status},result=${result})}">
 <a th:if="${page > 0}" th:href="|${link}&amp;page=${page - 1}|">‹ Previous</a>
 <span th:text="|Page ${page + 1} of ${pages}|"></span>
 <a th:if="${page + 1 < pages}" th:href="|${link}&amp;page=${page + 1}|">Next ›</a>
 </nav></div>
 <div class="scroll"><table>
-<thead><tr><th>Timestamp (UTC) ↓</th><th>Severity</th><th>True label</th><th>Cluster</th><th>Isolation Forest</th><th>Status</th><th>Actions</th></tr></thead>
+<thead><tr><th>Timestamp (UTC) ↓</th><th>Severity</th><th>Classification &amp; details</th><th>Target &amp; volume</th><th>Why it was flagged</th><th>Status</th><th>Actions</th></tr></thead>
 <tbody>
-<tr th:each="a : ${alerts}">
+<tr th:each="a : ${alerts}" th:classappend="${a.isFalsePositive() ? 'low-priority' : 'real-threat'}">
 <td th:title="${a.timestamp}" th:text="${a.time()}"></td>
 <td><span class="pill" th:classappend="${a.severity}" th:text="${a.severity}"></span></td>
-<td th:text="${a.trueLabel}"></td><td th:text="${a.cluster}"></td><td th:text="${a.isolationForest}"></td>
+<td class="diag">
+<span th:if="${a.isFalsePositive()}" class="fp-badge">False positive (BENIGN)</span>
+<span th:unless="${a.isFalsePositive()}" class="threat-badge" th:text="${a.trueLabel}"></span>
+<small class="detail-sub" th:text="${a.attackDescription()}"></small>
+</td>
+<td class="diag"><span th:text="${a.targetSummary()}"></span><small class="tech" th:text="${a.flowSummary()}"></small></td>
+<td class="diag"><span th:text="${a.diagnosis()}"></span><small class="tech" th:text="|Cluster ${a.cluster} · Isolation Forest: ${a.isolationForest}|"></small></td>
 <td><span class="pill" th:classappend="${a.status}" th:text="${a.status}"></span></td>
 <td><select class="action" aria-label="Update status" th:attr="data-id=${a.id}">
 <option value="" selected disabled>•••</option>

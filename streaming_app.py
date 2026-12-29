@@ -63,7 +63,10 @@ def process_batch(
     df_km = kmeans_model.transform(df_scaled)
 
     # Étape 4 : Isolation Forest (en driver sur le micro-batch)
-    rows = df_km.select("features", "cluster", "Label").collect()
+    rows = df_km.select(
+        "features", "cluster", "Label",
+        "Destination Port", "Total Fwd Packets", "Flow Bytes/s"
+    ).collect()
     if not rows:
         return
 
@@ -86,7 +89,10 @@ def process_batch(
                 "isolation_forest": iso_pred,
                 "severity": severity,
                 "true_label": str(r["Label"]),
-                "status": "NEW"
+                "status": "NEW",
+                "destination_port": int(r["Destination Port"]),
+                "total_fwd_packets": int(r["Total Fwd Packets"]),
+                "flow_bytes_per_sec": round(float(r["Flow Bytes/s"]), 2),
             })
 
     if alerts_to_insert:

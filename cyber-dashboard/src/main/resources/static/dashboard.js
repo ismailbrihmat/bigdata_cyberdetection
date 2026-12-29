@@ -1,3 +1,23 @@
+const liveBtn = document.querySelector('#liveToggle');
+if (liveBtn) {
+  let live = localStorage.getItem('cyber_live_refresh') !== 'false';
+  const renderLive = () => {
+    liveBtn.setAttribute('aria-pressed', String(live));
+    liveBtn.querySelector('span').textContent = live ? 'Live (5s)' : 'Auto-refresh off';
+  };
+  renderLive();
+  liveBtn.addEventListener('click', () => {
+    live = !live;
+    localStorage.setItem('cyber_live_refresh', String(live));
+    renderLive();
+  });
+  setInterval(() => {
+    const active = document.activeElement;
+    const busy = active && (active.name === 'q' || active.tagName === 'SELECT');
+    if (live && !busy && !document.hidden) location.reload();
+  }, 5000);
+}
+
 const form = document.querySelector('#filters');
 form.addEventListener('change', e => {
   if (e.target.matches('select')) form.requestSubmit();
@@ -40,9 +60,9 @@ if (typeof distribution !== 'undefined') {
     });
     new Chart(bars, {
       type:'bar',
-      data:{labels:['Cluster 0','Cluster 1','Cluster 2'],datasets:[{
-        data:clusters, backgroundColor:['#56d7bd','#649fff','#ac8bf7'],
-        borderRadius:5, barThickness:17
+      data:{labels:clusters.map((_,i) => 'Cluster ' + i),datasets:[{
+        data:clusters, backgroundColor:['#56d7bd','#649fff','#ac8bf7','#f6c451','#ff827d'],
+        borderRadius:5, barThickness:14
       }]},
       options:{indexAxis:'y',layout:{padding:{right:56}},scales:{
         x:{beginAtZero:true,grid:{color:'#29323e'},ticks:{precision:0,maxTicksLimit:6}},
